@@ -72,6 +72,8 @@ class _PerAgentDetector:
         return self
 
     def flag(self, df: pd.DataFrame) -> np.ndarray:
+        if not df["agent"].isin(self.thresholds).all():
+            raise ValueError("Every agent must have a calibrated threshold before flagging runs")
         s = self.score(df)
         thr = df["agent"].map(self.thresholds).to_numpy(float)
         return s > thr

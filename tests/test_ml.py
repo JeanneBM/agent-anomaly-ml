@@ -87,3 +87,15 @@ def test_model_roundtrip(tmp_path, parts):
     again = joblib.load(tmp_path / "m.joblib")
     np.testing.assert_allclose(det.score(test), again.score(test))
     assert (det.flag(test) == again.flag(test)).all()
+
+def test_flag_rejects_missing_calibration(parts):
+    train, val, test = parts
+    detector = MahalanobisDetector().fit(train)
+    with pytest.raises(ValueError, match="calibrated threshold"):
+        detector.flag(test)
+    one_agent = val["agent"].iloc[0]
+    normal = val[(val["agent"] == one_agent) & ~val["is_anomaly"]]
+    detector.calibrate(normal)
+    with pytest.raises(ValueError, match="calibrated threshold"):
+        detector.flag(test)
+    assert len(detector.flag(test[test["agent"] == one_agent])) > 0
